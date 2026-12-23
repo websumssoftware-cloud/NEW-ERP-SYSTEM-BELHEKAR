@@ -34,7 +34,8 @@ export default function StudentManagement({
   selectedInstitution,
   currentUser,
   setActiveTab,
-  setSelectedStudentForDoc
+  setSelectedStudentForDoc,
+  onNotify
 }) {
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -113,6 +114,7 @@ export default function StudentManagement({
   const handleSaveStudent = async (e) => {
     e.preventDefault();
     try {
+      const isCreating = !formData.id;
       const payload = {
         ...formData,
         institution_id: selectedInstitution?.id || 1,
@@ -135,6 +137,13 @@ export default function StudentManagement({
       }
 
       if (res.ok) {
+        if (isCreating) {
+          onNotify?.({
+            type: 'student-created',
+            title: 'Student created',
+            message: `${payload.full_name} (${payload.enrollment_no || 'New enrollment'}) registered successfully.`
+          });
+        }
         alert(formData.id ? 'Student profile updated successfully!' : 'New student registered successfully!');
         setShowAddModal(false);
         fetchStudents();

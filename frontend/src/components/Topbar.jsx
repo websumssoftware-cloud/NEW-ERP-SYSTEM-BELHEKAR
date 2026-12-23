@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Search,
   Sun,
   Bell,
   Settings,
-  ChevronDown
+  ChevronDown,
+  UserPlus,
+  CalendarCheck
 } from 'lucide-react';
 
 export default function Topbar({
@@ -13,8 +15,12 @@ export default function Topbar({
   setSelectedInstitution,
   currentUser,
   onSyncBiometrics,
-  isSyncingBiometrics
+  isSyncingBiometrics,
+  notifications = [],
+  onMarkNotificationsRead
 }) {
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const unreadCount = notifications.filter(notification => !notification.read).length;
   const displayName = currentUser?.username || currentUser?.role || 'Admin';
   const avatarLetter = (currentUser?.role || 'Admin').charAt(0) || 'A';
   const roleSubtitle = currentUser?.role === 'Admin' ? 'System Administrator' : currentUser?.role || 'Administrator';
@@ -41,11 +47,80 @@ export default function Topbar({
           <Sun size={17} color="#f59e0b" />
         </button>
 
-        {/* Notification Bell */}
-        <button className="icon-btn-round" title="3 Notifications" style={{ background: '#fff' }}>
-          <Bell size={17} color="#334155" />
-          <span className="icon-btn-badge">3</span>
-        </button>
+        <div className="notification-menu-wrap">
+          <button
+            className="icon-btn-round"
+            type="button"
+            title={unreadCount ? `${unreadCount} unread notifications` : 'Notifications'}
+            aria-label={unreadCount ? `${unreadCount} unread notifications` : 'Notifications'}
+            aria-expanded={notificationsOpen}
+            aria-controls="notification-popover"
+            onClick={() => setNotificationsOpen(open => !open)}
+            style={{ background: '#fff' }}
+          >
+            <Bell size={17} color="#334155" />
+            {unreadCount > 0 && (
+              <span className="icon-btn-badge">{unreadCount > 99 ? '99+' : unreadCount}</span>
+            )}
+          </button>
+
+          {notificationsOpen && (
+            <section className="notification-popover" id="notification-popover" aria-label="Notifications">
+              <div className="notification-popover-header">
+                <div>
+                  <strong>Notifications</strong>
+                  <span>{unreadCount ? `${unreadCount} unread` : 'Recent activity'}</span>
+                </div>
+                {unreadCount > 0 && (
+                  <button
+                    className="notification-mark-read"
+                    type="button"
+                    onClick={onMarkNotificationsRead}
+                  >
+                    Mark all read
+                  </button>
+                )}
+              </div>
+
+              {notifications.length === 0 ? (
+                <div className="notification-empty">
+                  <Bell size={20} />
+                  <span>No notifications yet</span>
+                  <small>Student registrations and attendance updates will appear here.</small>
+                </div>
+              ) : (
+                <div className="notification-list">
+                  {notifications.map(notification => {
+                    const NotificationIcon = notification.type === 'student-attendance'
+                      ? CalendarCheck
+                      : UserPlus;
+                    return (
+                      <article
+                        className={`notification-item${notification.read ? '' : ' unread'}`}
+                        key={notification.id}
+                      >
+                        <span className={`notification-item-icon ${notification.type}`}>
+                          <NotificationIcon size={16} />
+                        </span>
+                        <div className="notification-item-content">
+                          <strong>{notification.title}</strong>
+                          <p>{notification.message}</p>
+                          <time dateTime={notification.createdAt}>
+                            {new Date(notification.createdAt).toLocaleString([], {
+                              dateStyle: 'medium',
+                              timeStyle: 'short'
+                            })}
+                          </time>
+                        </div>
+                        {!notification.read && <span className="notification-unread-dot" aria-label="Unread" />}
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          )}
+        </div>
 
         {/* Settings Gear */}
         <button className="icon-btn-round" title="Settings" style={{ background: '#fff' }}>

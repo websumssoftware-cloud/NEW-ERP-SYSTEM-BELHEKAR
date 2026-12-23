@@ -28,7 +28,7 @@ import {
   Zap
 } from 'lucide-react';
 
-export default function AttendanceModule({ selectedInstitution, currentUser, onSyncBiometrics, isSyncingBiometrics }) {
+export default function AttendanceModule({ selectedInstitution, currentUser, onSyncBiometrics, isSyncingBiometrics, onNotify }) {
   const [activeTab, setActiveTab] = useState('students'); // 'students', 'faculty', 'devices'
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [attendanceMode, setAttendanceMode] = useState('toggle'); // 'toggle' (P/A) or 'timestamps' (IN/OUT duration)
@@ -186,27 +186,37 @@ export default function AttendanceModule({ selectedInstitution, currentUser, onS
   const handleSaveStudentAttendance = async () => {
     try {
       setSaving(true);
+      const records = studentRows.map(r => ({
+        student_id: r.student_id,
+        date: selectedDate,
+        status: r.status,
+        in_time: r.in_time,
+        out_time: r.out_time,
+        duration_minutes: r.duration_minutes || (r.status === 'Present' ? 420 : 0),
+        source: r.source || 'Faculty Attendance Portal',
+        subject: selectedSubject
+      }));
       const res = await apiFetch('/api/attendance/students', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           institution_id: selectedInstitution?.id || 1,
-          records: studentRows.map(r => ({
-            student_id: r.student_id,
-            date: selectedDate,
-            status: r.status,
-            in_time: r.in_time,
-            out_time: r.out_time,
-            duration_minutes: r.duration_minutes || (r.status === 'Present' ? 420 : 0),
-            source: r.source || 'Faculty Attendance Portal',
-            subject: selectedSubject
-          }))
+          records
         })
       });
 
       if (res.ok) {
         setSaveSuccess(true);
         setTimeout(() => setSaveSuccess(false), 3000);
+        if (records.length > 0) {
+          const presentCount = records.filter(record => record.status === 'Present').length;
+          const absentCount = records.filter(record => record.status === 'Absent').length;
+          onNotify?.({
+            type: 'student-attendance',
+            title: 'Student attendance saved',
+            message: `${records.length} students on ${selectedDate}: ${presentCount} present, ${absentCount} absent.`
+          });
+        }
         fetchAttendance();
       }
     } catch (err) {

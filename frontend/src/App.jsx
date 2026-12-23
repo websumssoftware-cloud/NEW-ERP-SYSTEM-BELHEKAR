@@ -30,6 +30,22 @@ export default function App() {
   const [stats, setStats] = useState(null);
   const [selectedStudentForDoc, setSelectedStudentForDoc] = useState(null);
   const [isSyncingBiometrics, setIsSyncingBiometrics] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+
+  const addNotification = ({ type, title, message }) => {
+    setNotifications(current => [{
+      id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      type,
+      title,
+      message,
+      createdAt: new Date().toISOString(),
+      read: false
+    }, ...current].slice(0, 25));
+  };
+
+  const markNotificationsRead = () => {
+    setNotifications(current => current.map(notification => ({ ...notification, read: true })));
+  };
 
   const retryInstitutions = () => {
     setInstitutionsLoading(true);
@@ -116,6 +132,7 @@ export default function App() {
   const handleLogout = () => {
     setIsAuthenticated(false);
     setCurrentUser(null);
+    setNotifications([]);
   };
 
   // 6. Biometric Hardware Synchronization
@@ -173,6 +190,8 @@ export default function App() {
           currentUser={currentUser}
           onSyncBiometrics={handleSyncBiometrics}
           isSyncingBiometrics={isSyncingBiometrics}
+          notifications={notifications}
+          onMarkNotificationsRead={markNotificationsRead}
         />
 
         {/* Dynamic Content Panel */}
@@ -202,6 +221,7 @@ export default function App() {
               currentUser={currentUser}
               onSyncBiometrics={handleSyncBiometrics}
               isSyncingBiometrics={isSyncingBiometrics}
+              onNotify={addNotification}
             />
           )}
 
@@ -211,6 +231,7 @@ export default function App() {
               currentUser={currentUser}
               setActiveTab={setActiveTab}
               setSelectedStudentForDoc={setSelectedStudentForDoc}
+              onNotify={addNotification}
             />
           )}
 
