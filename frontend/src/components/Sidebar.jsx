@@ -1,25 +1,26 @@
 import React from 'react';
 import {
-  LayoutDashboard,
+  LayoutGrid,
   Users,
   GraduationCap,
   Award,
   BookOpen,
-  DollarSign,
+  IndianRupee,
   Package,
   ShieldCheck,
-  Briefcase,
-  LogOut,
   ChevronRight,
-  User,
+  ChevronsLeft,
   FileText,
   CalendarCheck,
-  UserCheck
+  UserCheck,
+  Landmark,
+  CloudSun,
+  LogOut
 } from 'lucide-react';
 
 export const ROLE_PERMISSIONS = {
-  Admin: ['dashboard', 'faculty_profile', 'students', 'documents', 'attendance', 'alumni', 'accounts', 'hr', 'faculty', 'store', 'academics', 'compliance', 'library'],
-  Principal: ['dashboard', 'faculty_profile', 'students', 'documents', 'attendance', 'alumni', 'hr', 'faculty', 'store', 'academics', 'compliance', 'library'],
+  Admin: ['dashboard', 'faculty_profile', 'attendance', 'academics', 'students', 'documents', 'alumni', 'accounts', 'hr', 'faculty', 'store', 'compliance', 'library'],
+  Principal: ['dashboard', 'faculty_profile', 'attendance', 'academics', 'students', 'documents', 'alumni', 'hr', 'faculty', 'store', 'compliance', 'library'],
   Clerk: ['dashboard', 'students', 'documents', 'alumni'],
   Faculty: ['dashboard', 'faculty_profile', 'attendance', 'academics', 'students', 'compliance'],
   Account: ['dashboard', 'students', 'accounts', 'hr', 'faculty'],
@@ -28,19 +29,18 @@ export const ROLE_PERMISSIONS = {
 };
 
 const MENU_ITEMS = [
-  { id: 'dashboard', label: 'Dashboard & KPI', icon: LayoutDashboard },
+  { id: 'dashboard', label: 'Dashboard & KPI', icon: LayoutGrid },
   { id: 'faculty_profile', label: 'My Personal Profile', icon: UserCheck },
   { id: 'attendance', label: 'Student Attendance Marking', icon: CalendarCheck },
   { id: 'academics', label: 'Internal Marks Entry & Exam', icon: Award },
   { id: 'students', label: 'Student Management', icon: GraduationCap },
   { id: 'documents', label: 'Document Generation (Bonafide/LC/15A)', icon: FileText },
-  { id: 'alumni', label: 'Placement & Alumni Records', icon: Briefcase },
-  { id: 'accounts', label: 'Account Management', icon: DollarSign },
-  { id: 'hr', label: 'HR Management', icon: Briefcase },
+  { id: 'alumni', label: 'Placement & Alumni Records', icon: Users },
+  { id: 'accounts', label: 'Account Management', icon: IndianRupee },
+  { id: 'hr', label: 'HR Management', icon: Landmark },
   { id: 'faculty', label: 'Teacher Management', icon: Users },
   { id: 'store', label: 'Asset & Inventory Management', icon: Package },
-  { id: 'compliance', label: 'NAAC/NBA Management', icon: ShieldCheck },
-  { id: 'library', label: 'Library Management', icon: BookOpen }
+  { id: 'compliance', label: 'NAAC/NBA Management', icon: ShieldCheck }
 ];
 
 export default function Sidebar({ activeTab, setActiveTab, currentUser, onLogout, selectedInstitution }) {
@@ -52,52 +52,26 @@ export default function Sidebar({ activeTab, setActiveTab, currentUser, onLogout
     <aside className="app-sidebar no-print">
       {/* Brand Header */}
       <div className="sidebar-header">
-        <img
-          src="/belhekar_logo_official.png"
-          alt="Belhekar Logo"
-          className="sidebar-brand-logo-img"
-        />
-        <div className="sidebar-brand-text">
-          <h2>BELHEKAR ERP</h2>
-          <span>Group of Institutes</span>
-        </div>
-      </div>
-
-      {/* User Role Profile Badge */}
-      <div style={{
-        margin: '12px 14px',
-        padding: '10px 12px',
-        background: '#f8fafc',
-        borderRadius: '14px',
-        border: '1px solid #e2e8f0',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '10px'
-      }}>
-        <div style={{
-          width: '36px',
-          height: '36px',
-          borderRadius: '50%',
-          background: '#eff6ff',
-          color: '#2563eb',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          flexShrink: 0
-        }}>
-          <User size={18} color="#2563eb" />
-        </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.5px', color: '#64748b', fontWeight: '700' }}>
-            LOGGED IN PORTAL
+        <div className="sidebar-brand-left">
+          <div className="sidebar-brand-crest">
+            <img
+              src="/belhekar_logo.svg"
+              alt="Belhekar Crest"
+              className="sidebar-crest-img"
+              onError={(e) => {
+                e.target.onerror = null;
+                e.target.src = '/belhekar_logo_official.png';
+              }}
+            />
           </div>
-          <div style={{ fontSize: '12.5px', fontWeight: '800', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '1px' }}>
-            <span>{userRole} Portal</span>
-            <span style={{ fontSize: '10px', background: '#dbeafe', color: '#1d4ed8', padding: '1px 7px', borderRadius: '10px', fontWeight: '800' }}>
-              8 Modules
-            </span>
+          <div className="sidebar-brand-text">
+            <h2>BELHEKAR <span className="erp-highlight">ERP</span></h2>
+            <span>Group of Institutes</span>
           </div>
         </div>
+        <button className="sidebar-collapse-btn" title="Collapse sidebar">
+          <ChevronsLeft size={16} />
+        </button>
       </div>
 
       {/* Main Navigation Menu */}
@@ -114,24 +88,38 @@ export default function Sidebar({ activeTab, setActiveTab, currentUser, onLogout
               onClick={() => setActiveTab(item.id)}
             >
               <div className="nav-item-left">
-                <Icon size={17} />
+                <Icon size={16} />
                 <span>{item.label}</span>
               </div>
-              <ChevronRight size={14} className="nav-item-chevron" />
+              <ChevronRight size={13} className="nav-item-chevron" />
             </div>
           );
         })}
       </nav>
 
-      {/* Logout button at bottom */}
-      <div style={{ padding: '14px 16px', borderTop: '1px solid #f1f5f9' }}>
+      {/* Weather Widget & Bottom Footer */}
+      <div className="sidebar-bottom-panel">
+        <div className="sidebar-weather-widget" title="Current Campus Weather">
+          <div className="weather-widget-left">
+            <div className="weather-icon-wrapper">
+              <CloudSun size={20} color="#f59e0b" />
+            </div>
+            <div className="weather-details">
+              <span className="weather-temp">24°C</span>
+              <span className="weather-status">Mostly clear</span>
+            </div>
+          </div>
+          <ChevronRight size={14} className="weather-chevron" />
+        </div>
+
+        {/* Subtle Quick Logout / Switch Action */}
         <button
           onClick={onLogout}
-          className="btn btn-secondary btn-sm"
-          style={{ width: '100%', color: '#dc2626', borderColor: '#fecaca', background: '#fef2f2', fontWeight: '700' }}
+          className="sidebar-logout-btn"
+          title="Logout / Switch College"
         >
-          <LogOut size={14} />
-          <span>Logout / Switch College</span>
+          <LogOut size={13} />
+          <span>Switch / Logout</span>
         </button>
       </div>
     </aside>

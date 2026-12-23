@@ -9,7 +9,10 @@ import {
   Building,
   Award,
   Download,
-  RotateCcw
+  RotateCcw,
+  GraduationCap,
+  UserCheck,
+  Filter
 } from 'lucide-react';
 
 const DOCUMENT_TYPES = [
@@ -27,7 +30,12 @@ export default function DocumentGenerationEngine({
   const [students, setStudents] = useState([]);
   const [selectedStudentId, setSelectedStudentId] = useState(selectedStudentForDoc?.id || '');
   const [selectedDocType, setSelectedDocType] = useState('bonafide');
-  
+
+  // Department, Year & Student Search filter states
+  const [selectedDept, setSelectedDept] = useState('ALL');
+  const [selectedYear, setSelectedYear] = useState('ALL');
+  const [studentSearch, setStudentSearch] = useState('');
+
   // Custom Editable Fields state
   const [docFields, setDocFields] = useState({
     serial_no: `BEL/BON/2026/${Math.floor(1000 + Math.random() * 9000)}`,
@@ -64,8 +72,36 @@ export default function DocumentGenerationEngine({
     }
   }, [selectedStudentForDoc]);
 
+  // Derived Department & Year lists
+  const departmentsList = Array.from(new Set(students.map(s => s.department).filter(Boolean)));
+  const distinctYears = Array.from(new Set(students.map(s => s.current_year).filter(Boolean)));
+  const defaultYears = ['First Year', 'Second Year', 'Third Year', 'Final Year'];
+  const yearsList = distinctYears.length > 0 ? distinctYears : defaultYears;
+
+  // Filter students by Department, Academic Year, and Name / Enrollment No search
+  const filteredStudents = students.filter(s => {
+    const matchesDept = selectedDept === 'ALL' || s.department === selectedDept;
+    const matchesYear = selectedYear === 'ALL' || s.current_year === selectedYear;
+    const q = studentSearch.trim().toLowerCase();
+    const matchesSearch = !q ||
+      s.full_name?.toLowerCase().includes(q) ||
+      s.enrollment_no?.toLowerCase().includes(q) ||
+      (s.application_id && s.application_id.toLowerCase().includes(q));
+    return matchesDept && matchesYear && matchesSearch;
+  });
+
+  // Automatically keep selected student synced with filtered list
+  useEffect(() => {
+    if (filteredStudents.length > 0) {
+      const exists = filteredStudents.some(s => s.id === Number(selectedStudentId));
+      if (!exists) {
+        setSelectedStudentId(filteredStudents[0].id);
+      }
+    }
+  }, [selectedDept, selectedYear, studentSearch, students]);
+
   // Find currently selected student object
-  const currentStudent = students.find(s => s.id === Number(selectedStudentId)) || students[0] || {};
+  const currentStudent = students.find(s => s.id === Number(selectedStudentId)) || filteredStudents[0] || students[0] || {};
 
   // Auto-refresh serial number and fields when doc type or student changes
   useEffect(() => {
@@ -146,12 +182,12 @@ export default function DocumentGenerationEngine({
           <span>Certificate Generation Details</span>
         </div>
         <div className="doc-engine-panel-body">
-          {/* Top Row: 3 Selectors */}
-          <div className="doc-fields-grid-3">
+          {/* Top Row: Template, Department Filter, Year-wise Filter & Academic Session */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px', alignItems: 'end' }}>
             {/* Choose Certificate Template */}
             <div className="doc-field-group">
               <label className="doc-field-label">
-                <Building size={12} />
+                <Award size={12} />
                 Select Certificate Template *
               </label>
               <div className="doc-select-wrap">
@@ -168,29 +204,49 @@ export default function DocumentGenerationEngine({
               </div>
             </div>
 
-            {/* Choose Student */}
+            {/* Department Filter */}
             <div className="doc-field-group">
               <label className="doc-field-label">
-                <Search size={12} />
-                Select Enrolled Student *
+                <Building size={12} />
+                Department Filter
               </label>
               <div className="doc-select-wrap">
-                <Search size={14} color="#1d4ed8" className="doc-select-icon" />
+                <Filter size={14} color="#1d4ed8" className="doc-select-icon" />
                 <select
                   className="doc-select"
-                  value={selectedStudentId}
-                  onChange={(e) => setSelectedStudentId(e.target.value)}
+                  value={selectedDept}
+                  onChange={(e) => setSelectedDept(e.target.value)}
                 >
-                  {students.map(s => (
-                    <option key={s.id} value={s.id}>
-                      {s.full_name} ({s.enrollment_no} - {s.department})
-                    </option>
+                  <option value="ALL">All Departments</option>
+                  {departmentsList.map(d => (
+                    <option key={d} value={d}>{d}</option>
                   ))}
                 </select>
               </div>
             </div>
 
-            {/* Academic Year */}
+            {/* Year-Wise Filter */}
+            <div className="doc-field-group">
+              <label className="doc-field-label">
+                <GraduationCap size={12} />
+                Year-Wise Filter
+              </label>
+              <div className="doc-select-wrap">
+                <GraduationCap size={14} color="#1d4ed8" className="doc-select-icon" />
+                <select
+                  className="doc-select"
+                  value={selectedYear}
+                  onChange={(e) => setSelectedYear(e.target.value)}
+                >
+                  <option value="ALL">All Academic Years</option>
+                  {yearsList.map(y => (
+                    <option key={y} value={y}>{y}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Academic Session */}
             <div className="doc-field-group">
               <label className="doc-field-label">
                 <RotateCcw size={12} />
@@ -204,6 +260,71 @@ export default function DocumentGenerationEngine({
                   value={docFields.academic_year}
                   onChange={(e) => setDocFields({ ...docFields, academic_year: e.target.value })}
                 />
+              </div>
+            </div>
+          </div>
+
+          {/* Row 2: Search Student (Name / Enr. No) & Select Enrolled Student */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(250px, 1fr) minmax(320px, 1.8fr)', gap: '14px', alignItems: 'end', marginTop: '14px' }}>
+            {/* Search Student by Name or Enrollment No */}
+            <div className="doc-field-group">
+              <label className="doc-field-label" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                  <Search size={12} />
+                  Search Student (Name / Enr. No)
+                </span>
+                {studentSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setStudentSearch('')}
+                    style={{ background: 'none', border: 'none', color: '#ef4444', fontSize: '11px', fontWeight: '700', cursor: 'pointer', padding: 0 }}
+                  >
+                    Clear ✕
+                  </button>
+                )}
+              </label>
+              <div className="doc-select-wrap">
+                <Search size={14} color="#1d4ed8" className="doc-select-icon" />
+                <input
+                  type="text"
+                  className="doc-input"
+                  placeholder="Type student name or enrollment no..."
+                  value={studentSearch}
+                  onChange={(e) => setStudentSearch(e.target.value)}
+                />
+              </div>
+            </div>
+
+            {/* Choose Student Dropdown (Filtered) */}
+            <div className="doc-field-group">
+              <label className="doc-field-label" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                  <UserCheck size={12} />
+                  Select Enrolled Student *
+                </span>
+                <span style={{ fontSize: '11px', color: '#1d4ed8', fontWeight: '700' }}>
+                  {filteredStudents.length} of {students.length} students found
+                </span>
+              </label>
+              <div className="doc-select-wrap">
+                <UserCheck size={14} color="#1d4ed8" className="doc-select-icon" />
+                <select
+                  className="doc-select"
+                  value={selectedStudentId}
+                  onChange={(e) => setSelectedStudentId(e.target.value)}
+                >
+                  {filteredStudents.length === 0 ? (
+                    <option value="" disabled>
+                      No students matching current filter / search
+                    </option>
+                  ) : (
+                    filteredStudents.map(s => (
+                      <option key={s.id} value={s.id}>
+                        {s.enrollment_no ? `[${s.enrollment_no}] ` : ''}{s.full_name} • {s.department} ({s.current_year})
+                      </option>
+                    ))
+                  )}
+                </select>
               </div>
             </div>
           </div>

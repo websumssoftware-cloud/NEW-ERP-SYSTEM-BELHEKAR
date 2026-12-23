@@ -87,7 +87,7 @@ function CandidateAvatar({ name, idx }) {
 
 // Status Badge Component
 function StatusPill({ status }) {
-  const s = status || 'Offer Accepted';
+  const s = status || '—';
   if (s === 'Offer Accepted') {
     return (
       <span className="plc-status-pill plc-status-accepted">
@@ -138,63 +138,48 @@ export default function CareerAlumniModule({ selectedInstitution, currentUser })
   const [placementForm, setPlacementForm] = useState({
     student_name: '',
     enrollment_no: '',
-    academic_year: '2024-25',
-    department: 'MBA Marketing',
+    academic_year: '',
+    department: '',
     company_name: '',
     ctc_package_lpa: '',
-    designation: 'Associate Consultant'
+    designation: ''
   });
 
   const [alumniForm, setAlumniForm] = useState({
     student_name: '',
     enrollment_no: '',
-    passing_year: '2023',
-    department: 'MCA Computer Applications',
+    passing_year: '',
+    department: '',
     current_company: '',
     current_designation: '',
     ctc_lpa: '',
     higher_studies: '',
     email: '',
     mobile_no: '',
-    city: 'Pune'
+    city: ''
   });
 
   const fetchData = async () => {
     try {
       setLoading(true);
-      const instId = selectedInstitution?.id || 1;
+      if (!selectedInstitution?.id) {
+        setPlacements([]);
+        setAlumni([]);
+        return;
+      }
+      const instId = selectedInstitution.id;
 
       const plcRes = await apiFetch(`/api/placements?institution_id=${instId}`);
+      if (!plcRes.ok) throw new Error(`Could not load placements (${plcRes.status}).`);
       const plcData = await plcRes.json();
-
-      // Ensure 5 high-fidelity mock placement records if few/empty
-      const defaultPlacements = [
-        { id: 101, enrollment_no: 'ENR-22-80045', student_name: 'Krutika Anand Deshpande', department: 'MBA Marketing', academic_year: '2024 - 25', company_name: 'HDFC Bank Ltd', designation: 'Deputy Manager - Wealth', ctc_package_lpa: '6.8', status: 'Offer Accepted' },
-        { id: 102, enrollment_no: 'ENR-22-80088', student_name: 'Gaurav Kishor Sonawane', department: 'MCA Computer Applications', academic_year: '2024 - 25', company_name: 'Tata Consultancy Services', designation: 'Systems Engineer', ctc_package_lpa: '7.5', status: 'Offer Accepted' },
-        { id: 103, enrollment_no: 'ENR-22-80072', student_name: 'Prajakta Ramesh Ingle', department: 'MBA HR', academic_year: '2024 - 25', company_name: 'Infosys', designation: 'HR Associate', ctc_package_lpa: '5.2', status: 'Joining Confirmed' },
-        { id: 104, enrollment_no: 'ENR-22-80061', student_name: 'Akshay Mahadev Jagtap', department: 'MCA Computer Applications', academic_year: '2024 - 25', company_name: 'Capgemini', designation: 'Software Analyst', ctc_package_lpa: '6.0', status: 'Placed' },
-        { id: 105, enrollment_no: 'ENR-22-80090', student_name: 'Snehal Pramod Waghmare', department: 'MBA Finance', academic_year: '2024 - 25', company_name: 'Wipro', designation: 'Business Analyst', ctc_package_lpa: '5.8', status: 'Interview Completed' }
-      ];
-
-      if (plcData && plcData.length > 0) {
-        // Merge with defaults so UI always looks rich
-        const merged = [...plcData];
-        defaultPlacements.forEach(dp => {
-          if (!merged.some(m => m.enrollment_no === dp.enrollment_no)) {
-            merged.push(dp);
-          }
-        });
-        setPlacements(merged);
-      } else {
-        setPlacements(defaultPlacements);
-      }
+      if (!Array.isArray(plcData)) throw new Error('Placements response is invalid.');
+      setPlacements(plcData);
 
       const almRes = await apiFetch(`/api/alumni?institution_id=${instId}`);
+      if (!almRes.ok) throw new Error(`Could not load alumni (${almRes.status}).`);
       const almData = await almRes.json();
-      setAlumni(almData && almData.length > 0 ? almData : [
-        { id: 1, enrollment_no: 'ENR-20-80012', student_name: 'Amit Subhashrao Jagtap', department: 'MBA Finance', passing_year: '2022', current_company: 'Deloitte India', current_designation: 'Senior Financial Analyst', ctc_lpa: '12.5', higher_studies: 'CFA Level 2', email: 'amit.jagtap@gmail.com', mobile_no: '9822004411', city: 'Pune' },
-        { id: 2, enrollment_no: 'ENR-21-80034', student_name: 'Sneha Balkrishna Pawar', department: 'MCA', passing_year: '2023', current_company: 'Wipro Technologies', current_designation: 'Cloud DevOps Specialist', ctc_lpa: '9.2', higher_studies: 'AWS Certified Architect', email: 'sneha.pawar@outlook.com', mobile_no: '9822339900', city: 'Bengaluru' }
-      ]);
+      if (!Array.isArray(almData)) throw new Error('Alumni response is invalid.');
+      setAlumni(almData);
     } catch (err) {
       console.error(err);
     } finally {
@@ -214,7 +199,7 @@ export default function CareerAlumniModule({ selectedInstitution, currentUser })
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...placementForm,
-          institution_id: selectedInstitution?.id || 1
+          institution_id: selectedInstitution?.id
         })
       });
       if (res.ok) {
@@ -235,7 +220,7 @@ export default function CareerAlumniModule({ selectedInstitution, currentUser })
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...alumniForm,
-          institution_id: selectedInstitution?.id || 1
+          institution_id: selectedInstitution?.id
         })
       });
       if (res.ok) {

@@ -16,8 +16,12 @@ import AccreditationComplianceModule from './components/AccreditationComplianceM
 import FacultyPersonalProfile from './components/FacultyPersonalProfile';
 import LoginPage from './components/LoginPage';
 
+
 export default function App() {
   const [institutions, setInstitutions] = useState([]);
+  const [institutionsLoading, setInstitutionsLoading] = useState(true);
+  const [institutionsError, setInstitutionsError] = useState('');
+  const [institutionsRetry, setInstitutionsRetry] = useState(0);
   const [selectedInstitution, setSelectedInstitution] = useState(null);
   const [currentUser, setCurrentUser] = useState(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -27,18 +31,51 @@ export default function App() {
   const [selectedStudentForDoc, setSelectedStudentForDoc] = useState(null);
   const [isSyncingBiometrics, setIsSyncingBiometrics] = useState(false);
 
+  const retryInstitutions = () => {
+    setInstitutionsLoading(true);
+    setInstitutionsError('');
+    setInstitutionsRetry(retry => retry + 1);
+  };
+
   // 1. Fetch Institutions on load
   useEffect(() => {
+    let isMounted = true;
+
     apiFetch('/api/institutions')
-      .then(res => res.json())
+      .then(res => {
+        if (!res.ok) {
+          throw new Error(`Institutions request failed (${res.status}).`);
+        }
+        return res.json();
+      })
       .then(data => {
-        setInstitutions(data);
-        if (data.length > 0 && !selectedInstitution) {
-          setSelectedInstitution(data[0]);
+        if (!Array.isArray(data)) {
+          throw new Error('The server returned an invalid institutions list.');
+        }
+        if (isMounted) {
+          setInstitutions(data);
+          if (data.length > 0) {
+            setSelectedInstitution(current => current || data[0]);
+          }
+          if (data.length === 0) {
+            setInstitutionsError('No colleges or schools are currently available.');
+          }
         }
       })
-      .catch(err => console.error('Failed to load institutions:', err));
-  }, []);
+      .catch(err => {
+        console.error('Failed to load institutions:', err);
+        if (isMounted) {
+          setInstitutionsError('Could not load the college list. Check your connection and try again.');
+        }
+      })
+      .finally(() => {
+        if (isMounted) setInstitutionsLoading(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [institutionsRetry]);
 
   // 2. Fetch Dashboard Stats whenever selectedInstitution changes
   const fetchDashboardStats = () => {
@@ -107,6 +144,9 @@ export default function App() {
     return (
       <LoginPage
         institutions={institutions}
+        institutionsLoading={institutionsLoading}
+        institutionsError={institutionsError}
+        onRetryInstitutions={retryInstitutions}
         onLoginSuccess={handleLoginSuccess}
       />
     );
@@ -244,4 +284,3 @@ export default function App() {
     </div>
   );
 }
-

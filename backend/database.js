@@ -349,36 +349,43 @@ function initSchema() {
       last_sync DATETIME DEFAULT CURRENT_TIMESTAMP
     );
   `);
-  // Seed baseline institutions and users if empty
-  const instCheck = db.prepare('SELECT COUNT(*) as c FROM institutions').get();
-  if (!instCheck || instCheck.c === 0) {
-    const { institutions, users } = require('./initialData');
-    const insertInst = db.prepare(`
-      INSERT OR REPLACE INTO institutions (id, name, code, short_name, category, address, phone, email, website)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+
+  const institutionCount = db.prepare('SELECT COUNT(*) as count FROM institutions').get().count;
+  const { institutions, demoUsers } = require('./initialData');
+  if (institutionCount === 0) {
+    const insertInstitution = db.prepare(`
+      INSERT INTO institutions (id, name, code, short_name, category)
+      VALUES (?, ?, ?, ?, ?)
     `);
-    institutions.forEach(inst => {
-      insertInst.run(
-        inst.id,
-        inst.name,
-        inst.code,
-        inst.short,
-        inst.cat,
-        'Belhekar Educational Campus, Sangamner-Pune Highway, Maharashtra 413714',
-        '+91 2425 224500 / 9822001122',
-        `contact@${inst.code.toLowerCase().replace(/[^a-z]/g, '')}.belhekar.edu.in`,
-        'https://belhekar.edu.in'
+    institutions.forEach(institution => {
+      insertInstitution.run(
+        institution.id,
+        institution.name,
+        institution.code,
+        institution.short,
+        institution.cat
       );
     });
+  }
 
+  const userCount = db.prepare('SELECT COUNT(*) as count FROM users').get().count;
+  if (userCount === 0) {
     const insertUser = db.prepare(`
-      INSERT OR REPLACE INTO users (id, institution_id, username, password_hash, full_name, email, role, designation)
+      INSERT INTO users (id, institution_id, username, password_hash, full_name, email, role, designation)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `);
-    users.forEach(usr => {
-      insertUser.run(usr.id, usr.institution_id, usr.u, usr.p, usr.name, usr.email, usr.role, usr.desig);
+    demoUsers.forEach(user => {
+      insertUser.run(
+        user.id,
+        user.institution_id,
+        user.username,
+        user.password,
+        user.full_name,
+        user.email,
+        user.role,
+        user.designation
+      );
     });
-    console.log('✅ Baseline 12 Institutions and 7 Portal Users initialized into database.');
   }
 
   console.log('✅ In-memory database schema initialized.');
@@ -453,11 +460,11 @@ async function hydrateFromMongo() {
   }
 
   if (mongo.mongoose.connection.readyState !== 1) {
-    console.warn('⚠️ MongoDB Atlas connection pending or IP not whitelisted. Baseline in-memory dataset is ready.');
+    console.warn('⚠️ MongoDB connection pending or unavailable. No seeded demo data will be loaded.');
     return;
   }
 
-  console.log('⚡ Loading all 19 collections from MongoDB Atlas into memory...');
+  console.log('⚡ Loading collections from MongoDB into memory...');
   for (const [table, Model] of Object.entries(mongo.modelsMap)) {
     try {
       const docs = await Model.find({}).lean();

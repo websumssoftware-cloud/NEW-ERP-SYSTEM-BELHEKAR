@@ -31,7 +31,9 @@ import {
   Send,
   CheckSquare,
   Search,
-  Printer
+  Printer,
+  Maximize2,
+  X
 } from 'lucide-react';
 
 export default function Dashboard({
@@ -42,6 +44,7 @@ export default function Dashboard({
   onSyncBiometrics,
   isSyncingBiometrics
 }) {
+  const [showCampusModal, setShowCampusModal] = useState(false);
   const role = currentUser?.role || 'Admin';
 
   const formatCurrency = (num) => {
@@ -139,43 +142,31 @@ export default function Dashboard({
 // 1. ADMIN DASHBOARD (Executive Chairman View)
 // =============================================================================
 function AdminDashboard({ stats, selectedInstitution, currentUser, setActiveTab, formatCurrency }) {
-  const [enrollmentYearFilter, setEnrollmentYearFilter] = useState('This Academic Year');
-  const [feeTrendFilter, setFeeTrendFilter] = useState('Monthly');
-
-  const enrollmentMonths = [
-    { m: 'Apr', h: 35 },
-    { m: 'May', h: 48 },
-    { m: 'Jun', h: 65 },
-    { m: 'Jul', h: 80 },
-    { m: 'Aug', h: 95 },
-    { m: 'Sep', h: 125, active: true },
-    { m: 'Oct', h: 88 },
-    { m: 'Nov', h: 92 },
-    { m: 'Dec', h: 100 },
-    { m: 'Jan', h: 110 },
-    { m: 'Feb', h: 120 },
-    { m: 'Mar', h: 115 }
-  ];
+  const enrollmentMonths = stats?.monthlyEnrollments || [];
+  const feeCollectionMonths = stats?.monthlyFeeCollections || [];
+  const maxEnrollment = Math.max(1, ...enrollmentMonths.map(item => item.count));
+  const maxFeeCollection = Math.max(1, ...feeCollectionMonths.map(item => item.total));
 
   return (
     <div>
+      {/* 1. HERO CAMPUS BANNER */}
       <div className="hero-campus-banner">
         <div className="hero-left-content">
           <div className="hero-tag-row">
             <span className="hero-gold-badge">EXECUTIVE ADMIN PORTAL</span>
             <span className="hero-inst-code">
-              Institutional Code: <strong>{selectedInstitution?.code || 'SD-MBA-MCA'}</strong>
+              Institutional Code: <strong>{selectedInstitution?.code || '—'}</strong>
             </span>
           </div>
 
           <h1 className="hero-title">
-            {selectedInstitution?.name || 'Sant Dnyaneshwar MBA & MCA College'}
+            {selectedInstitution?.name || '—'}
           </h1>
 
           <div className="hero-subtext-row">
             <span className="hero-portal-name">Belhekar Campus Executive Control Desk</span>
             <span className="hero-user-badge">
-              • Welcome back, <strong>{currentUser?.full_name || 'Dr. S. K. Belhekar (Chairman)'}</strong> (Admin) 👋
+              • Welcome back, <strong>{currentUser?.full_name}</strong> (Admin) 👋
             </span>
           </div>
 
@@ -200,28 +191,41 @@ function AdminDashboard({ stats, selectedInstitution, currentUser, setActiveTab,
         </div>
 
         <div className="hero-right-illustration">
-          <div className="campus-graphic-container">
+          <div
+            className="campus-graphic-container"
+            onClick={() => setShowCampusModal(true)}
+            title="Click to view full panoramic Belhekar campus building"
+          >
             <img
               src="/campus_banner.jpg"
-              alt="Campus Banner"
+              alt="Belhekar Educational Campus"
               className="campus-photo-banner"
-              onError={(e) => { e.target.style.display = 'none'; }}
+              onError={(e) => {
+                e.target.onerror = null;
+                e.target.src = '/belhekar_campus_banner.jpg';
+              }}
             />
             <div className="campus-photo-overlay" />
             <div className="campus-quote-overlay">
-              <div className="cursive-motto">Knowledge Today</div>
-              <div className="cursive-motto highlight-underline">Leaders Tomorrow</div>
+              <div className="cursive-motto-first">Knowledge Today</div>
+              <div className="cursive-motto-second">Leaders Tomorrow</div>
+            </div>
+            <div className="campus-badge-overlay">
+              <Building2 size={13} color="#f59e0b" />
+              <span>Belhekar Main Campus</span>
+              <ExternalLink size={11} color="#cbd5e1" style={{ marginLeft: 3 }} />
             </div>
           </div>
         </div>
       </div>
 
+      {/* 2. THREE QUICK HERO ACTION BUTTONS (Aligned Right Below Banner) */}
       <div className="hero-action-bar">
         <button className="btn-hero-action green" onClick={() => setActiveTab('accounts')}>
           <Plus size={15} />
           <span>Collect Student Fee</span>
         </button>
-        <button className="btn-hero-action blue" onClick={() => setActiveTab('students')}>
+        <button className="btn-hero-action blue" onClick={() => setActiveTab('documents')}>
           <FileCheck2 size={15} />
           <span>Print Official Documents</span>
         </button>
@@ -231,160 +235,242 @@ function AdminDashboard({ stats, selectedInstitution, currentUser, setActiveTab,
         </button>
       </div>
 
+      {/* 3. 5 KPI METRICS ROW */}
       <div className="kpi-five-grid">
+        {/* KPI 1: ACTIVE STUDENTS */}
         <div className="kpi-card blue">
           <div className="kpi-card-header">
-            <span className="kpi-tag-label">● ACTIVE STUDENTS</span>
-            <div className="kpi-icon-pill"><GraduationCap size={16} /></div>
+            <span className="kpi-tag-label">
+              <Users size={14} className="kpi-title-icon" />
+              ACTIVE STUDENTS
+            </span>
+            <div className="kpi-icon-pill">
+              <GraduationCap size={16} />
+            </div>
           </div>
           <div className="kpi-value-row">
-            <div className="kpi-main-number">{stats?.totalStudents || 2}</div>
+            <div className="kpi-main-number">{stats?.totalStudents ?? 0}</div>
           </div>
           <div className="kpi-card-footer">
-            <span className="badge badge-success kpi-badge-pill">✓ 100% Verified</span>
-            <span>Digital Profiles & CAP Enrolled</span>
+            <span className="kpi-verified-badge">Current records</span>
+            <span className="kpi-footer-text">Digital Profiles & CAP Enrolled</span>
           </div>
         </div>
 
+        {/* KPI 2: FACULTY & STAFF */}
         <div className="kpi-card purple">
           <div className="kpi-card-header">
-            <span className="kpi-tag-label">● FACULTY & STAFF</span>
-            <div className="kpi-icon-pill"><Users size={16} /></div>
+            <span className="kpi-tag-label">
+              <Users size={14} className="kpi-title-icon" />
+              FACULTY & STAFF
+            </span>
+            <div className="kpi-icon-pill">
+              <Users size={16} />
+            </div>
           </div>
           <div className="kpi-value-row">
-            <div className="kpi-main-number">{stats?.totalFaculty || 2}</div>
+            <div className="kpi-main-number">{stats?.totalFaculty ?? 0}</div>
           </div>
           <div className="kpi-card-footer">
-            <span className="badge badge-info kpi-badge-pill" style={{ background: '#f5f3ff', color: '#7c3aed', borderColor: '#ddd6fe' }}>
-              UGC / AICTE
-            </span>
-            <span>Approved Cadre</span>
+            <span className="kpi-ugc-badge">UGC / AICTE</span>
+            <span className="kpi-footer-text">Approved Cadre</span>
           </div>
         </div>
 
+        {/* KPI 3: TOTAL FEE INFLOW */}
         <div className="kpi-card green">
           <div className="kpi-card-header">
-            <span className="kpi-tag-label">● TOTAL FEE INFLOW</span>
-            <div className="kpi-icon-pill"><span style={{ fontWeight: '800', fontSize: '14px' }}>₹</span></div>
+            <span className="kpi-tag-label">
+              <span className="kpi-rupee-sign">₹</span>
+              TOTAL FEE INFLOW
+            </span>
+            <div className="kpi-icon-pill">
+              <span style={{ fontWeight: '800', fontSize: '14px' }}>₹</span>
+            </div>
           </div>
           <div className="kpi-value-row">
-            <div className="kpi-main-number">₹{(stats?.totalIncome || 90250).toLocaleString('en-IN')}</div>
+            <div className="kpi-main-number text-green">
+              ₹{(stats?.totalIncome ?? 0).toLocaleString('en-IN')}
+            </div>
           </div>
           <div className="kpi-card-footer">
-            <span>Tuition, Development & Scholarships</span>
+            <span className="kpi-footer-text">Tuition, Development & Scholarships</span>
           </div>
         </div>
 
+        {/* KPI 4: INSTITUTIONAL OUTFLOW */}
         <div className="kpi-card red">
           <div className="kpi-card-header">
-            <span className="kpi-tag-label">● INSTITUTIONAL OUTFLOW</span>
-            <div className="kpi-icon-pill"><ArrowUpRight size={16} /></div>
+            <span className="kpi-tag-label">
+              <ArrowUpRight size={14} className="kpi-title-icon" />
+              INSTITUTIONAL OUTFLOW
+            </span>
+            <div className="kpi-icon-pill">
+              <ArrowUpRight size={16} />
+            </div>
           </div>
           <div className="kpi-value-row">
-            <div className="kpi-main-number">₹{(stats?.totalExpenditure || 180050).toLocaleString('en-IN')}</div>
+            <div className="kpi-main-number text-red">
+              ₹{(stats?.totalExpenditure ?? 0).toLocaleString('en-IN')}
+            </div>
           </div>
           <div className="kpi-card-footer">
-            <span>Payroll, Cheques & Vouchers</span>
+            <span className="kpi-footer-text">Payroll, Cheques & Vouchers</span>
           </div>
         </div>
 
+        {/* KPI 5: BIOMETRIC ATTENDANCE */}
         <div className="kpi-card amber">
           <div className="kpi-card-header">
-            <span className="kpi-tag-label">● BIOMETRIC ATTENDANCE</span>
-            <div className="kpi-icon-pill"><Fingerprint size={16} /></div>
+            <span className="kpi-tag-label">
+              <Fingerprint size={14} className="kpi-title-icon" />
+              BIOMETRIC ATTENDANCE
+            </span>
+            <div className="kpi-icon-pill">
+              <Fingerprint size={16} />
+            </div>
           </div>
           <div className="kpi-value-row">
-            <div className="kpi-main-number">{stats?.attendanceRate || 93}%</div>
+            <div className="kpi-main-number">{stats?.attendanceRate ?? 0}%</div>
           </div>
           <div className="kpi-card-footer">
-            <span>ESSL & Hikvision Live Ratio</span>
+            <span className="kpi-footer-text">ESSL & Hikvision Live Ratio</span>
           </div>
         </div>
       </div>
 
+      {/* 4. CHARTS & QUICK ACTIONS GRID (3 Cards) */}
       <div className="middle-dashboard-grid">
-        <div className="dashboard-card">
+        {/* CHART 1: Student Enrollment Overview */}
+        <div className="dashboard-card enrollment-card">
           <div className="dash-card-header">
             <div className="dash-card-title">
-              <div style={{ width: '26px', height: '26px', borderRadius: '6px', background: '#f5f3ff', color: '#7c3aed', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <div className="card-header-icon-box purple">
                 <Users size={15} />
               </div>
               <span>Student Enrollment Overview</span>
             </div>
-            <select className="dash-card-dropdown" value={enrollmentYearFilter} onChange={(e) => setEnrollmentYearFilter(e.target.value)}>
-              <option value="This Academic Year">This Academic Year</option>
-              <option value="Last Academic Year">Last Academic Year</option>
-            </select>
           </div>
-          <div style={{ position: 'relative', marginTop: '12px', height: '170px', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', paddingBottom: '24px', borderBottom: '1px solid #f1f5f9' }}>
-            <div style={{ marginLeft: '10px', width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', height: '100%' }}>
-              {enrollmentMonths.map((item, i) => (
-                <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1, position: 'relative' }}>
-                  {item.active && (
-                    <div style={{ position: 'absolute', top: -36, background: '#0f172a', color: 'white', padding: '3px 8px', borderRadius: '6px', fontSize: '10.5px', fontWeight: '700', zIndex: 10 }}>
-                      Sep: 125 Students
-                    </div>
-                  )}
-                  <div style={{ width: '14px', height: `${(item.h / 150) * 110}px`, background: item.active ? '#1e40af' : '#93c5fd', borderRadius: '4px 4px 2px 2px' }} />
-                  <span style={{ fontSize: '10.5px', color: '#64748b', marginTop: '6px' }}>{item.m}</span>
-                </div>
-              ))}
+
+          <div className="chart-canvas-area enrollment-canvas">
+            {/* Left Y-Axis */}
+            <div className="chart-y-axis">
+              <span>200</span>
+              <span>150</span>
+              <span>100</span>
+              <span>50</span>
+              <span>0</span>
+            </div>
+
+            {/* Horizontal Gridlines & Bars */}
+            <div className="bars-plot-area">
+              <div className="gridline g-200" />
+              <div className="gridline g-150" />
+              <div className="gridline g-100" />
+              <div className="gridline g-50" />
+              <div className="gridline g-0" />
+
+              <div className="bars-container">
+                {enrollmentMonths.map((item) => (
+                  <div key={item.month} className="bar-column">
+                    {item.month === new Date().toISOString().slice(0, 7) && (
+                      <div className="bar-tooltip">
+                        <span>{item.count}</span>
+                        <span>Students</span>
+                        <div className="tooltip-arrow" />
+                      </div>
+                    )}
+                    <div
+                      className={`bar-fill ${item.month === new Date().toISOString().slice(0, 7) ? 'active-bar' : ''}`}
+                      style={{ height: `${(item.count / maxEnrollment) * 115}px` }}
+                    />
+                    <span className="bar-month-label">{new Date(`${item.month}-01T00:00:00`).toLocaleString('en', { month: 'short' })}</span>
+                  </div>
+                ))}
+              </div>
+              {enrollmentMonths.length === 0 && <p>No enrollment data recorded for this period.</p>}
             </div>
           </div>
         </div>
 
-        <div className="dashboard-card">
+        {/* CHART 2: Fee Collection Trend */}
+        <div className="dashboard-card trend-card">
           <div className="dash-card-header">
             <div className="dash-card-title">
-              <div style={{ width: '26px', height: '26px', borderRadius: '6px', background: '#ecfdf5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <div className="card-header-icon-box green">
                 <span style={{ fontWeight: '800', fontSize: '13px' }}>₹</span>
               </div>
               <span>Fee Collection Trend</span>
             </div>
-            <select className="dash-card-dropdown" value={feeTrendFilter} onChange={(e) => setFeeTrendFilter(e.target.value)}>
-              <option value="Monthly">Monthly</option>
-              <option value="Quarterly">Quarterly</option>
-            </select>
           </div>
-          <div style={{ position: 'relative', marginTop: '12px', height: '170px' }}>
-            <svg viewBox="0 0 340 120" style={{ width: '100%', height: '100%' }} preserveAspectRatio="none">
-              <path d="M 10,70 Q 50,60 90,52 T 180,32 T 260,48 T 330,22" fill="none" stroke="#10b981" strokeWidth="2.5" />
-              <path d="M 10,80 Q 50,85 90,82 T 180,88 T 260,84 T 330,78" fill="none" stroke="#f43f5e" strokeWidth="2" />
-            </svg>
+
+          <div className="chart-canvas-area">
+            <div className="trend-plot-area">
+              <div className="bars-container" style={{ height: '150px', alignItems: 'flex-end' }}>
+                {feeCollectionMonths.map(item => (
+                  <div key={item.month} className="bar-column">
+                    <div
+                      title={formatCurrency(item.total)}
+                      className="bar-fill"
+                      style={{ height: `${(item.total / maxFeeCollection) * 115}px`, background: '#10b981' }}
+                    />
+                    <span className="bar-month-label">{new Date(`${item.month}-01T00:00:00`).toLocaleString('en', { month: 'short' })}</span>
+                  </div>
+                ))}
+              </div>
+              {feeCollectionMonths.length === 0 && <p>No fee collections recorded for this period.</p>}
+            </div>
+          </div>
+
+          {/* Chart Legend */}
+          <div className="trend-legend-row">
+            <div className="legend-item">
+              <span className="legend-dot green" />
+              <span>Collection Amount</span>
+            </div>
           </div>
         </div>
 
-        <div className="dashboard-card">
+        {/* 3. ADMIN QUICK ACTIONS (2x2 Grid) */}
+        <div className="dashboard-card quick-actions-card">
           <div className="dash-card-header">
             <div className="dash-card-title">
-              <span style={{ color: '#f59e0b' }}>⚡</span>
+              <span className="quick-action-lightning">⚡</span>
               <span>Admin Quick Actions</span>
             </div>
           </div>
-          <div className="quick-actions-grid">
+
+          <div className="quick-actions-2x2-grid">
+            {/* Action 1: Add Student */}
             <div className="quick-action-tile" onClick={() => setActiveTab('students')}>
-              <div className="quick-action-icon" style={{ background: '#ecfdf5', color: '#059669' }}><UserPlus size={18} /></div>
+              <div className="quick-action-icon-box green">
+                <UserPlus size={18} />
+              </div>
               <span className="quick-action-label">Add Student</span>
             </div>
+
+            {/* Action 2: Generate Fee Receipt */}
             <div className="quick-action-tile" onClick={() => setActiveTab('accounts')}>
-              <div className="quick-action-icon" style={{ background: '#eff6ff', color: '#2563eb' }}><Receipt size={18} /></div>
+              <div className="quick-action-icon-box blue">
+                <Receipt size={18} />
+              </div>
               <span className="quick-action-label">Generate Fee Receipt</span>
             </div>
-            <div className="quick-action-tile" onClick={() => setActiveTab('students')}>
-              <div className="quick-action-icon" style={{ background: '#f5f3ff', color: '#7c3aed' }}><FileText size={18} /></div>
-              <span className="quick-action-label">Student Directory</span>
-            </div>
-            <div className="quick-action-tile" onClick={() => setActiveTab('students')}>
-              <div className="quick-action-icon" style={{ background: '#fef3c7', color: '#d97706' }}><Award size={18} /></div>
-              <span className="quick-action-label">Issue Certificate</span>
-            </div>
-            <div className="quick-action-tile" onClick={() => setActiveTab('hr')}>
-              <div className="quick-action-icon" style={{ background: '#fef2f2', color: '#dc2626' }}><Users size={18} /></div>
-              <span className="quick-action-label">Manage HR Payroll</span>
-            </div>
+
+            {/* Action 3: Create Notice */}
             <div className="quick-action-tile" onClick={() => setActiveTab('compliance')}>
-              <div className="quick-action-icon" style={{ background: '#ecfeff', color: '#0891b2' }}><ShieldCheck size={18} /></div>
-              <span className="quick-action-label">NAAC SSR Reports</span>
+              <div className="quick-action-icon-box purple">
+                <FileText size={18} />
+              </div>
+              <span className="quick-action-label">Create Notice</span>
+            </div>
+
+            {/* Action 4: View Reports */}
+            <div className="quick-action-tile" onClick={() => setActiveTab('compliance')}>
+              <div className="quick-action-icon-box amber">
+                <BarChart2 size={18} />
+              </div>
+              <span className="quick-action-label">View Reports</span>
             </div>
           </div>
         </div>
@@ -406,10 +492,10 @@ function PrincipalDashboard({ stats, selectedInstitution, currentUser, setActive
               PRINCIPAL EXECUTIVE PORTAL
             </span>
             <h1 style={{ fontSize: '24px', fontWeight: '800', marginTop: '8px', marginBottom: '4px' }}>
-              {selectedInstitution?.name || 'Belhekar College'} — Executive Academic Desk
+              {selectedInstitution?.name || '—'} — Executive Academic Desk
             </h1>
             <p style={{ color: '#c7d2fe', fontSize: '13px' }}>
-              Welcome back, <strong>{currentUser?.full_name || 'Dr. Rameshwar V. Patil (Principal)'}</strong> 👋 | Institutional Code: {selectedInstitution?.code}
+              Welcome back, <strong>{currentUser?.full_name}</strong> 👋 | Institutional Code: {selectedInstitution?.code}
             </p>
           </div>
           <button className="btn btn-primary" style={{ background: '#6366f1', borderColor: '#818cf8' }} onClick={() => setActiveTab('compliance')}>
@@ -426,7 +512,7 @@ function PrincipalDashboard({ stats, selectedInstitution, currentUser, setActive
             <div className="kpi-icon-pill"><GraduationCap size={16} /></div>
           </div>
           <div className="kpi-value-row">
-            <div className="kpi-main-number">{stats?.totalStudents || 2}</div>
+            <div className="kpi-main-number">{stats?.totalStudents ?? 0}</div>
           </div>
           <div className="kpi-card-footer">
             <span className="badge badge-success">Active Enrolments</span>
@@ -440,7 +526,7 @@ function PrincipalDashboard({ stats, selectedInstitution, currentUser, setActive
             <div className="kpi-icon-pill"><Users size={16} /></div>
           </div>
           <div className="kpi-value-row">
-            <div className="kpi-main-number">{stats?.totalFaculty || 2}</div>
+            <div className="kpi-main-number">{stats?.totalFaculty ?? 0}</div>
           </div>
           <div className="kpi-card-footer">
             <span className="badge badge-info" style={{ background: '#f5f3ff', color: '#7c3aed' }}>1 : 15 Ratio</span>
@@ -454,7 +540,7 @@ function PrincipalDashboard({ stats, selectedInstitution, currentUser, setActive
             <div className="kpi-icon-pill"><Fingerprint size={16} /></div>
           </div>
           <div className="kpi-value-row">
-            <div className="kpi-main-number">{stats?.attendanceRate || 93}%</div>
+            <div className="kpi-main-number">{stats?.attendanceRate ?? 0}%</div>
           </div>
           <div className="kpi-card-footer">
             <span className="badge badge-success">ESSL Hardware Live</span>
@@ -467,10 +553,10 @@ function PrincipalDashboard({ stats, selectedInstitution, currentUser, setActive
             <div className="kpi-icon-pill"><Award size={16} /></div>
           </div>
           <div className="kpi-value-row">
-            <div className="kpi-main-number">3.42 / 4.0</div>
+            <div className="kpi-main-number">{stats?.totalPlacements ?? 0}</div>
           </div>
           <div className="kpi-card-footer">
-            <span className="badge badge-warning">A+ Grade Target</span>
+            <span className="badge badge-warning">Recorded placements</span>
           </div>
         </div>
       </div>
@@ -482,41 +568,10 @@ function PrincipalDashboard({ stats, selectedInstitution, currentUser, setActive
               <CheckSquare size={18} color="#6366f1" />
               <span>Principal Executive Approvals Desk</span>
             </div>
-            <span className="badge badge-danger">3 Approvals Pending</span>
+            <span className="badge badge-info">No live approvals feed</span>
           </div>
-          <div style={{ marginTop: '12px' }}>
-            <div className="list-item-compact">
-              <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: '#eff6ff', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <FileText size={15} />
-              </div>
-              <div style={{ flex: 1 }}>
-                <strong style={{ fontSize: '13px', color: '#0f172a' }}>Leaving Certificate (LC) Signoff — 4 Students</strong>
-                <div style={{ fontSize: '11px', color: '#64748b' }}>Submitted by Registrar Office</div>
-              </div>
-              <button className="btn btn-sm btn-primary" onClick={() => setActiveTab('students')}>Review & Sign</button>
-            </div>
-
-            <div className="list-item-compact">
-              <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: '#fef3c7', color: '#d97706', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <DollarSign size={15} />
-              </div>
-              <div style={{ flex: 1 }}>
-                <strong style={{ fontSize: '13px', color: '#0f172a' }}>Lab Equipment Purchase Voucher — ₹45,000</strong>
-                <div style={{ fontSize: '11px', color: '#64748b' }}>Store Officer Request</div>
-              </div>
-              <button className="btn btn-sm btn-secondary" onClick={() => setActiveTab('store')}>Inspect Inventory</button>
-            </div>
-
-            <div className="list-item-compact">
-              <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: '#f5f3ff', color: '#7c3aed', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Award size={15} />
-              </div>
-              <div style={{ flex: 1 }}>
-                <strong style={{ fontSize: '13px', color: '#0f172a' }}>K3/K5/K6 Internal Marks Final Lock</strong>
-                <div style={{ fontSize: '11px', color: '#64748b' }}>MBA Department - Semester III</div>
-              </div>
-              <button className="btn btn-sm btn-primary" onClick={() => setActiveTab('academics')}>View Evaluation</button>
-            </div>
+          <div role="status" style={{ padding: '16px', color: '#64748b' }}>
+            Approval records are not available from the current data source.
           </div>
         </div>
 
@@ -563,7 +618,7 @@ function ClerkDashboard({ stats, selectedInstitution, currentUser, setActiveTab 
               Student Enrolment & Document Generation Portal
             </h1>
             <p style={{ color: '#cffaff', fontSize: '13px' }}>
-              Welcome back, <strong>{currentUser?.full_name || 'Sunil D. Deshmukh (Sr. Registrar)'}</strong> 👋 | {selectedInstitution?.name}
+              Welcome back, <strong>{currentUser?.full_name}</strong> 👋 | {selectedInstitution?.name}
             </p>
           </div>
           <button className="btn btn-primary" style={{ background: '#06b6d4', borderColor: '#22d3ee' }} onClick={() => setActiveTab('students')}>
@@ -580,7 +635,7 @@ function ClerkDashboard({ stats, selectedInstitution, currentUser, setActiveTab 
             <div className="kpi-icon-pill"><GraduationCap size={16} /></div>
           </div>
           <div className="kpi-value-row">
-            <div className="kpi-main-number">{stats?.totalStudents || 2}</div>
+            <div className="kpi-main-number">{stats?.totalStudents ?? 0}</div>
           </div>
           <div className="kpi-card-footer">
             <span className="badge badge-success">CAP & Institute Enrolled</span>
@@ -593,7 +648,7 @@ function ClerkDashboard({ stats, selectedInstitution, currentUser, setActiveTab 
             <div className="kpi-icon-pill"><FileCheck2 size={16} /></div>
           </div>
           <div className="kpi-value-row">
-            <div className="kpi-main-number">14</div>
+            <div className="kpi-main-number">{stats?.certificatesToday ?? 0}</div>
           </div>
           <div className="kpi-card-footer">
             <span>Bonafide, LC, 15A & Validity</span>
@@ -606,7 +661,7 @@ function ClerkDashboard({ stats, selectedInstitution, currentUser, setActiveTab 
             <div className="kpi-icon-pill"><Award size={16} /></div>
           </div>
           <div className="kpi-value-row">
-            <div className="kpi-main-number">100%</div>
+            <div className="kpi-main-number">{stats?.scholarshipEligibilityRate ?? 0}%</div>
           </div>
           <div className="kpi-card-footer">
             <span className="badge badge-info">OBC/SC/ST Category Tagged</span>
@@ -619,7 +674,7 @@ function ClerkDashboard({ stats, selectedInstitution, currentUser, setActiveTab 
             <div className="kpi-icon-pill"><Building2 size={16} /></div>
           </div>
           <div className="kpi-value-row">
-            <div className="kpi-main-number">{stats?.totalPlacements || 12}</div>
+            <div className="kpi-main-number">{stats?.totalAlumni ?? 0}</div>
           </div>
           <div className="kpi-card-footer">
             <span>Graduated Candidate Records</span>
@@ -688,7 +743,7 @@ function FacultyDashboard({ stats, selectedInstitution, currentUser, setActiveTa
               Faculty Teaching & Assessment Workstation
             </h1>
             <p style={{ color: '#d1fae5', fontSize: '13px', margin: 0 }}>
-              Welcome back, <strong>{currentUser?.full_name || 'Prof. Anjali M. Shinde'}</strong> 👋 | {selectedInstitution?.name}
+              Welcome back, <strong>{currentUser?.full_name}</strong> 👋 | {selectedInstitution?.name}
             </p>
           </div>
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
@@ -851,7 +906,7 @@ function AccountantDashboard({ stats, selectedInstitution, currentUser, setActiv
               Double-Entry Finance & Student Fee Counter Desk
             </h1>
             <p style={{ color: '#fef3c7', fontSize: '13px' }}>
-              Welcome back, <strong>{currentUser?.full_name || 'Mahesh B. Kulkarni (Chief Accountant)'}</strong> 👋 | {selectedInstitution?.name}
+              Welcome back, <strong>{currentUser?.full_name}</strong> 👋 | {selectedInstitution?.name}
             </p>
           </div>
           <button className="btn btn-primary" style={{ background: '#f59e0b', borderColor: '#fbbf24', color: '#0f172a', fontWeight: '800' }} onClick={() => setActiveTab('accounts')}>
@@ -868,7 +923,7 @@ function AccountantDashboard({ stats, selectedInstitution, currentUser, setActiv
             <div className="kpi-icon-pill"><span style={{ fontWeight: '800', fontSize: '14px' }}>₹</span></div>
           </div>
           <div className="kpi-value-row">
-            <div className="kpi-main-number">₹{(stats?.totalIncome || 90250).toLocaleString('en-IN')}</div>
+            <div className="kpi-main-number">₹{(stats?.totalIncome ?? 0).toLocaleString('en-IN')}</div>
           </div>
           <div className="kpi-card-footer">
             <span>Tuition, Development & Registration</span>
@@ -881,7 +936,7 @@ function AccountantDashboard({ stats, selectedInstitution, currentUser, setActiv
             <div className="kpi-icon-pill"><ArrowUpRight size={16} /></div>
           </div>
           <div className="kpi-value-row">
-            <div className="kpi-main-number">₹{(stats?.totalExpenditure || 180050).toLocaleString('en-IN')}</div>
+            <div className="kpi-main-number">₹{(stats?.totalExpenditure ?? 0).toLocaleString('en-IN')}</div>
           </div>
           <div className="kpi-card-footer">
             <span>Payroll, Cheques & Vouchers</span>
@@ -895,7 +950,7 @@ function AccountantDashboard({ stats, selectedInstitution, currentUser, setActiv
           </div>
           <div className="kpi-value-row">
             <div className="kpi-main-number">
-              ₹{((stats?.totalIncome || 90250) - (stats?.totalExpenditure || 180050)).toLocaleString('en-IN')}
+              ₹{((stats?.totalIncome ?? 0) - (stats?.totalExpenditure ?? 0)).toLocaleString('en-IN')}
             </div>
           </div>
           <div className="kpi-card-footer">
@@ -909,7 +964,7 @@ function AccountantDashboard({ stats, selectedInstitution, currentUser, setActiv
             <div className="kpi-icon-pill"><Receipt size={16} /></div>
           </div>
           <div className="kpi-value-row">
-            <div className="kpi-main-number">{stats?.recentFees?.length || 5} Receipts</div>
+            <div className="kpi-main-number">{stats?.recentFees?.length ?? 0} Receipts</div>
           </div>
           <div className="kpi-card-footer">
             <span>Printable Official PDF Counter</span>
@@ -941,18 +996,15 @@ function AccountantDashboard({ stats, selectedInstitution, currentUser, setActiv
             </tr>
           </thead>
           <tbody>
-            {(stats?.recentFees || [
-              { receipt_no: 'REC-1001', student_name: 'Rahul V. Patil', enrollment_no: 'SD202501', fee_type: 'Tuition Fee', total_amount: 15000, payment_date: '2026-10-04', payment_mode: 'Cash' },
-              { receipt_no: 'REC-1002', student_name: 'Priya S. Kulkarni', enrollment_no: 'SD202502', fee_type: 'Development Fee', total_amount: 12500, payment_date: '2026-10-04', payment_mode: 'UPI' }
-            ]).map((fee, idx) => (
+            {(stats?.recentFees || []).map((fee, idx) => (
               <tr key={idx}>
                 <td><strong>{fee.receipt_no || `REC-${1000 + idx}`}</strong></td>
                 <td>{fee.student_name}</td>
                 <td>{fee.enrollment_no}</td>
-                <td><span className="badge badge-info">{fee.fee_type || 'Tuition Fee'}</span></td>
-                <td><strong style={{ color: '#059669' }}>₹{(fee.total_amount || 10000).toLocaleString('en-IN')}</strong></td>
-                <td>{fee.payment_date || 'Today'}</td>
-                <td><span className="badge badge-success">{fee.payment_mode || 'Online'}</span></td>
+                <td><span className="badge badge-info">{fee.fee_type || '—'}</span></td>
+                <td><strong style={{ color: '#059669' }}>₹{(fee.total_amount ?? 0).toLocaleString('en-IN')}</strong></td>
+                <td>{fee.payment_date || '—'}</td>
+                <td><span className="badge badge-success">{fee.payment_mode || '—'}</span></td>
               </tr>
             ))}
           </tbody>
@@ -978,7 +1030,7 @@ function StoreDashboard({ stats, selectedInstitution, currentUser, setActiveTab,
               Warehouse Assets & Material Distribution Portal
             </h1>
             <p style={{ color: '#fed7aa', fontSize: '13px' }}>
-              Welcome back, <strong>{currentUser?.full_name || 'Ganesh T. Jadhav (Store Officer)'}</strong> 👋 | {selectedInstitution?.name}
+              Welcome back, <strong>{currentUser?.full_name}</strong> 👋 | {selectedInstitution?.name}
             </p>
           </div>
           <button className="btn btn-primary" style={{ background: '#ea580c', borderColor: '#fdba74' }} onClick={() => setActiveTab('store')}>
@@ -995,7 +1047,7 @@ function StoreDashboard({ stats, selectedInstitution, currentUser, setActiveTab,
             <div className="kpi-icon-pill"><Package size={16} /></div>
           </div>
           <div className="kpi-value-row">
-            <div className="kpi-main-number">₹{(stats?.inventoryValue || 1450000).toLocaleString('en-IN')}</div>
+            <div className="kpi-main-number">₹{(stats?.inventoryValue ?? 0).toLocaleString('en-IN')}</div>
           </div>
           <div className="kpi-card-footer">
             <span>Total Stock Cost</span>
@@ -1008,7 +1060,7 @@ function StoreDashboard({ stats, selectedInstitution, currentUser, setActiveTab,
             <div className="kpi-icon-pill"><Package size={16} /></div>
           </div>
           <div className="kpi-value-row">
-            <div className="kpi-main-number">148 Items</div>
+            <div className="kpi-main-number">{stats?.totalInventoryItems ?? 0} Items</div>
           </div>
           <div className="kpi-card-footer">
             <span>Furniture, IT & Stationery</span>
@@ -1021,7 +1073,7 @@ function StoreDashboard({ stats, selectedInstitution, currentUser, setActiveTab,
             <div className="kpi-icon-pill"><AlertTriangle size={16} /></div>
           </div>
           <div className="kpi-value-row">
-            <div className="kpi-main-number">3 Items</div>
+            <div className="kpi-main-number">{stats?.lowStockItems ?? 0} Items</div>
           </div>
           <div className="kpi-card-footer">
             <span className="badge badge-danger">Reorder Needed</span>
@@ -1034,7 +1086,7 @@ function StoreDashboard({ stats, selectedInstitution, currentUser, setActiveTab,
             <div className="kpi-icon-pill"><Send size={16} /></div>
           </div>
           <div className="kpi-value-row">
-            <div className="kpi-main-number">8 Orders</div>
+            <div className="kpi-main-number">{stats?.distributionsToday ?? 0} Orders</div>
           </div>
           <div className="kpi-card-footer">
             <span>Distributed to Sister Schools</span>
@@ -1084,7 +1136,7 @@ function LibrarianDashboard({ stats, selectedInstitution, currentUser, setActive
               Central Library Accession & Circulation System
             </h1>
             <p style={{ color: '#fce7f3', fontSize: '13px' }}>
-              Welcome back, <strong>{currentUser?.full_name || 'Pooja R. Bhalerao (Chief Librarian)'}</strong> 👋 | {selectedInstitution?.name}
+              Welcome back, <strong>{currentUser?.full_name}</strong> 👋 | {selectedInstitution?.name}
             </p>
           </div>
           <button className="btn btn-primary" style={{ background: '#db2777', borderColor: '#f472b6' }} onClick={() => setActiveTab('library')}>
@@ -1101,7 +1153,7 @@ function LibrarianDashboard({ stats, selectedInstitution, currentUser, setActive
             <div className="kpi-icon-pill"><BookOpen size={16} /></div>
           </div>
           <div className="kpi-value-row">
-            <div className="kpi-main-number">{(stats?.totalBooks || 4500).toLocaleString('en-IN')}</div>
+            <div className="kpi-main-number">{(stats?.totalBooks ?? 0).toLocaleString('en-IN')}</div>
           </div>
           <div className="kpi-card-footer">
             <span>Books & National Journals</span>
@@ -1114,7 +1166,7 @@ function LibrarianDashboard({ stats, selectedInstitution, currentUser, setActive
             <div className="kpi-icon-pill"><BookMarked size={16} /></div>
           </div>
           <div className="kpi-value-row">
-            <div className="kpi-main-number">142 Books</div>
+            <div className="kpi-main-number">{stats?.issuedBooks ?? 0} Books</div>
           </div>
           <div className="kpi-card-footer">
             <span>With Students & Faculty</span>
@@ -1127,7 +1179,7 @@ function LibrarianDashboard({ stats, selectedInstitution, currentUser, setActive
             <div className="kpi-icon-pill"><Clock size={16} /></div>
           </div>
           <div className="kpi-value-row">
-            <div className="kpi-main-number">5 Books</div>
+            <div className="kpi-main-number">{stats?.overdueBooks ?? 0} Books</div>
           </div>
           <div className="kpi-card-footer">
             <span className="badge badge-danger">₹2 / Day Fine Accrued</span>
@@ -1140,7 +1192,7 @@ function LibrarianDashboard({ stats, selectedInstitution, currentUser, setActive
             <div className="kpi-icon-pill"><span style={{ fontWeight: '800', fontSize: '14px' }}>₹</span></div>
           </div>
           <div className="kpi-value-row">
-            <div className="kpi-main-number">₹140</div>
+            <div className="kpi-main-number">₹{(stats?.lateFineCollectedToday ?? 0).toLocaleString('en-IN')}</div>
           </div>
           <div className="kpi-card-footer">
             <span>Automated Daily Counter</span>
@@ -1170,6 +1222,57 @@ function LibrarianDashboard({ stats, selectedInstitution, currentUser, setActive
           </div>
         </div>
       </div>
+
+      {showCampusModal && (
+        <div className="campus-modal-overlay" onClick={() => setShowCampusModal(false)}>
+          <div className="campus-modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="campus-modal-header">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div className="campus-modal-icon">
+                  <Building2 size={22} color="#1d4ed8" />
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#0f172a' }}>
+                    Belhekar Group of Institutions — Central Campus Building
+                  </h3>
+                  <p style={{ margin: 0, fontSize: '12px', color: '#64748b' }}>
+                    Official Architectural Campus • Central Administrative & Academic Complex
+                  </p>
+                </div>
+              </div>
+              <button className="campus-modal-close" onClick={() => setShowCampusModal(false)}>
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="campus-modal-image-wrap">
+              <img
+                src="/belhekar_campus_banner.jpg"
+                alt="Belhekar College Building"
+                className="campus-modal-img"
+              />
+              <div className="campus-modal-quote">
+                Knowledge Today, Leaders Tomorrow
+              </div>
+            </div>
+
+            <div className="campus-modal-grid">
+              <div className="campus-modal-info-card">
+                <span className="info-card-label">CAMPUS COMPLEX</span>
+                <span className="info-card-val">Main Administrative & Academic Wing</span>
+              </div>
+              <div className="campus-modal-info-card">
+                <span className="info-card-label">ACCREDITATION & APPROVAL</span>
+                <span className="info-card-val">AICTE / MSBTE / DTE Maharashtra</span>
+              </div>
+              <div className="campus-modal-info-card">
+                <span className="info-card-label">INSTITUTES HOUSED</span>
+                <span className="info-card-val">MBA, MCA, Engineering, Pharmacy & Jr. College</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

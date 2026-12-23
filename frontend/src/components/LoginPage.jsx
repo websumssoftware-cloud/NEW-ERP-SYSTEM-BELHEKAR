@@ -14,40 +14,42 @@ import {
   KeyRound
 } from 'lucide-react';
 
-const DEMO_PRESETS = [
-  { role: 'Admin', u: 'admin', p: 'admin123', label: 'Admin (Full Access)', color: '#2563eb' },
-  { role: 'Principal', u: 'principal', p: 'prin123', label: 'Principal', color: '#7c3aed' },
-  { role: 'Clerk', u: 'clerk', p: 'clerk123', label: 'Clerk (Registrar)', color: '#0891b2' },
-  { role: 'Faculty', u: 'faculty', p: 'fac123', label: 'Faculty', color: '#059669' },
-  { role: 'Account', u: 'account', p: 'acc123', label: 'Accountant', color: '#d97706' },
-  { role: 'Store', u: 'store', p: 'store123', label: 'Store Manager', color: '#ea580c' },
-  { role: 'Librarian', u: 'librarian', p: 'lib123', label: 'Librarian', color: '#db2777' }
+const ROLE_PORTALS = [
+  { role: 'Admin', username: 'admin', password: 'admin123', label: 'Admin (Full Access)', color: '#2563eb' },
+  { role: 'Principal', username: 'principal', password: 'prin123', label: 'Principal', color: '#7c3aed' },
+  { role: 'Clerk', username: 'clerk', password: 'clerk123', label: 'Clerk (Registrar)', color: '#0891b2' },
+  { role: 'Faculty', username: 'faculty', password: 'fac123', label: 'Faculty', color: '#059669' },
+  { role: 'Account', username: 'account', password: 'acc123', label: 'Accountant', color: '#d97706' },
+  { role: 'Store', username: 'store', password: 'store123', label: 'Store Manager', color: '#ea580c' },
+  { role: 'Librarian', username: 'librarian', password: 'lib123', label: 'Librarian', color: '#db2777' }
 ];
 
-export default function LoginPage({ institutions, onLoginSuccess }) {
-  const [selectedInstId, setSelectedInstId] = useState(institutions[0]?.id || 1);
+export default function LoginPage({ institutions, institutionsLoading, institutionsError, onRetryInstitutions, onLoginSuccess }) {
+  const [selectedInstId, setSelectedInstId] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [activeRoleChip, setActiveRoleChip] = useState('');
+  const [selectedRole, setSelectedRole] = useState('');
 
-  React.useEffect(() => {
-    if (institutions?.length > 0 && (!selectedInstId || !institutions.some(i => i.id === Number(selectedInstId)))) {
-      setSelectedInstId(institutions[0].id);
-    }
-  }, [institutions, selectedInstId]);
+  const effectiveSelectedInstId = institutions.some(inst => inst.id === Number(selectedInstId))
+    ? selectedInstId
+    : institutions[0]?.id || '';
 
-  const handleSelectPreset = (preset) => {
-    setUsername(preset.u);
-    setPassword(preset.p);
-    setActiveRoleChip(preset.role);
+  const handleSelectRole = (portal) => {
+    setUsername(portal.username);
+    setPassword(portal.password);
+    setSelectedRole(portal.role);
     setErrorMsg('');
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!institutions.length || !effectiveSelectedInstId) {
+      setErrorMsg('Please wait for the college list to load before signing in.');
+      return;
+    }
     if (!username || !password) {
       setErrorMsg('Please enter both username and password.');
       return;
@@ -63,7 +65,7 @@ export default function LoginPage({ institutions, onLoginSuccess }) {
         body: JSON.stringify({
           username,
           password,
-          institutionId: Number(selectedInstId)
+          institutionId: Number(effectiveSelectedInstId)
         })
       });
 
@@ -80,13 +82,14 @@ export default function LoginPage({ institutions, onLoginSuccess }) {
         institution: data.institution
       });
     } catch (err) {
+      console.error('Login request failed:', err);
       setErrorMsg('Unable to connect to ERP server. Please ensure backend is running.');
     } finally {
       setLoading(false);
     }
   };
 
-  const selectedInstObj = institutions.find(i => i.id === Number(selectedInstId)) || institutions[0];
+  const selectedInstObj = institutions.find(i => i.id === Number(effectiveSelectedInstId)) || institutions[0];
 
   return (
     <div className="login-page-bg">
@@ -194,6 +197,49 @@ export default function LoginPage({ institutions, onLoginSuccess }) {
               <Building2 size={16} color="#bfdbfe" />
               <span>{selectedInstObj?.name || 'Belhekar Educational Campus'}</span>
             </div>
+
+            <div style={{
+              marginTop: '16px',
+              borderRadius: '14px',
+              overflow: 'hidden',
+              position: 'relative',
+              height: '80px',
+              border: '1px solid rgba(255, 255, 255, 0.25)',
+              boxShadow: '0 8px 24px rgba(0, 0, 0, 0.25)'
+            }}>
+              <img
+                src="/campus_banner.jpg"
+                alt="Belhekar Campus Central Building"
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover',
+                  objectPosition: 'center 70%',
+                  display: 'block'
+                }}
+              />
+              <div style={{
+                position: 'absolute',
+                inset: 0,
+                background: 'linear-gradient(180deg, rgba(30, 58, 138, 0.15) 0%, rgba(15, 23, 42, 0.72) 100%)'
+              }} />
+              <div style={{
+                position: 'absolute',
+                bottom: '7px',
+                left: '12px',
+                right: '12px',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center'
+              }}>
+                <span style={{ fontSize: '11px', fontWeight: '800', color: '#ffffff', textShadow: '0 1px 3px rgba(0,0,0,0.8)' }}>
+                  🏛️ Belhekar Central Campus
+                </span>
+                <span style={{ fontSize: '9.5px', color: '#93c5fd', fontWeight: '700' }}>
+                  Main Academic Block
+                </span>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -235,9 +281,10 @@ export default function LoginPage({ institutions, onLoginSuccess }) {
               </label>
               <div style={{ position: 'relative' }}>
                 <select
-                  value={selectedInstId}
+                  value={effectiveSelectedInstId}
                   onChange={(e) => setSelectedInstId(Number(e.target.value))}
                   className="login-select-field"
+                  disabled={institutionsLoading || institutions.length === 0}
                   style={{
                     paddingLeft: '44px',
                     paddingRight: '40px',
@@ -245,6 +292,11 @@ export default function LoginPage({ institutions, onLoginSuccess }) {
                     paddingBottom: '13px'
                   }}
                 >
+                  {institutions.length === 0 && (
+                    <option value="">
+                      {institutionsLoading ? 'Loading colleges and schools...' : 'No colleges available'}
+                    </option>
+                  )}
                   {institutions.map((inst, index) => (
                     <option key={inst.id} value={inst.id}>
                       {index + 1}. {inst.name}
@@ -274,9 +326,24 @@ export default function LoginPage({ institutions, onLoginSuccess }) {
                   }}
                 />
               </div>
+              {institutionsError && (
+                <div role="alert" style={{ marginTop: '8px', color: '#dc2626', fontSize: '12px', fontWeight: '600' }}>
+                  <span>{institutionsError} </span>
+                  {onRetryInstitutions && (
+                    <button
+                      type="button"
+                      onClick={onRetryInstitutions}
+                      disabled={institutionsLoading}
+                      style={{ border: 0, padding: 0, background: 'none', color: '#2563eb', font: 'inherit', fontWeight: '800', cursor: 'pointer' }}
+                    >
+                      {institutionsLoading ? 'Loading...' : 'Try again'}
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
-            {/* 2. DEMO QUICK ROLE FILLER CHIPS */}
+            {/* 2. ROLE PORTAL SELECTION */}
             <div style={{ marginBottom: '22px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                 <label style={{ fontSize: '11.5px', fontWeight: '800', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
@@ -287,25 +354,29 @@ export default function LoginPage({ institutions, onLoginSuccess }) {
                 </span>
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '7px' }}>
-                {DEMO_PRESETS.map((preset) => {
-                  const isActive = activeRoleChip === preset.role;
+                {ROLE_PORTALS.map((portal) => {
+                  const isSelected = selectedRole === portal.role;
                   return (
                     <button
-                      key={preset.role}
+                      key={portal.role}
                       type="button"
-                      onClick={() => handleSelectPreset(preset)}
+                      onClick={() => handleSelectRole(portal)}
                       className="login-role-chip"
+                      aria-pressed={isSelected}
                       style={{
-                        background: isActive ? preset.color : '#f1f5f9',
-                        color: isActive ? '#ffffff' : '#334155',
-                        borderColor: isActive ? preset.color : '#e2e8f0',
-                        boxShadow: isActive ? `0 4px 12px ${preset.color}45` : 'none'
+                        background: isSelected ? portal.color : '#f1f5f9',
+                        color: isSelected ? '#ffffff' : '#334155',
+                        borderColor: isSelected ? portal.color : '#e2e8f0',
+                        boxShadow: isSelected ? `0 4px 12px ${portal.color}45` : 'none'
                       }}
                     >
-                      {preset.label}
+                      {portal.label}
                     </button>
                   );
                 })}
+              </div>
+              <div style={{ marginTop: '6px', color: '#64748b', fontSize: '11.5px' }}>
+                Select a demo role to fill its username and password.
               </div>
             </div>
 
@@ -321,7 +392,7 @@ export default function LoginPage({ institutions, onLoginSuccess }) {
                   value={username}
                   onChange={(e) => {
                     setUsername(e.target.value);
-                    setActiveRoleChip('');
+                    setSelectedRole('');
                   }}
                   className="login-input-field"
                   style={{
@@ -357,7 +428,7 @@ export default function LoginPage({ institutions, onLoginSuccess }) {
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value);
-                    setActiveRoleChip('');
+                    setSelectedRole('');
                   }}
                   className="login-input-field"
                   style={{
@@ -405,7 +476,7 @@ export default function LoginPage({ institutions, onLoginSuccess }) {
             {/* SUBMIT BUTTON */}
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || institutionsLoading || institutions.length === 0}
               className="login-submit-btn"
             >
               <span>{loading ? 'Verifying Member...' : 'Sign In to Campus ERP'}</span>
@@ -423,6 +494,4 @@ export default function LoginPage({ institutions, onLoginSuccess }) {
     </div>
   );
 }
-
-
 

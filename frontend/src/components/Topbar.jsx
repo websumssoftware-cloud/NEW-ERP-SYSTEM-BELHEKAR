@@ -1,10 +1,10 @@
 import React from 'react';
 import {
   Search,
-  Cloud,
+  Sun,
   Bell,
   Settings,
-  RefreshCw
+  ChevronDown
 } from 'lucide-react';
 
 export default function Topbar({
@@ -15,8 +15,9 @@ export default function Topbar({
   onSyncBiometrics,
   isSyncingBiometrics
 }) {
-  const displayName = currentUser?.role || 'Admin';
-  const avatarLetter = displayName.charAt(0) || 'A';
+  const displayName = currentUser?.username || currentUser?.role || 'Admin';
+  const avatarLetter = (currentUser?.role || 'Admin').charAt(0) || 'A';
+  const roleSubtitle = currentUser?.role === 'Admin' ? 'System Administrator' : currentUser?.role || 'Administrator';
 
   return (
     <header className="app-topbar no-print">
@@ -35,45 +36,64 @@ export default function Topbar({
 
       {/* Topbar Actions */}
       <div className="topbar-actions">
-        {/* ESSL / Hikvision Sync Pill */}
-        <button
-          className="btn-biometric-pill"
-          onClick={onSyncBiometrics}
-          disabled={isSyncingBiometrics}
-          title="Sync live biometric logs from ESSL & Hikvision terminals"
-        >
-          <span className={`sync-live-dot ${isSyncingBiometrics ? 'syncing' : ''}`} />
-          {isSyncingBiometrics ? (
-            <RefreshCw size={13} className="spin-animation" color="#047857" />
-          ) : (
-            <Cloud size={14} color="#047857" />
-          )}
-          <span>{isSyncingBiometrics ? 'Syncing...' : 'ESSL / Hikvision Sync'}</span>
+        {/* Light / Theme Switch */}
+        <button className="icon-btn-round" title="Toggle Theme" style={{ background: '#fff' }}>
+          <Sun size={17} color="#f59e0b" />
         </button>
 
-        <div className="topbar-divider" />
-
         {/* Notification Bell */}
-        <button className="icon-btn-round" title="3 Notifications">
-          <Bell size={17} />
+        <button className="icon-btn-round" title="3 Notifications" style={{ background: '#fff' }}>
+          <Bell size={17} color="#334155" />
           <span className="icon-btn-badge">3</span>
         </button>
 
         {/* Settings Gear */}
-        <button className="icon-btn-round" title="Settings">
-          <Settings size={17} />
+        <button className="icon-btn-round" title="Settings" style={{ background: '#fff' }}>
+          <Settings size={17} color="#334155" />
         </button>
 
-        <div className="topbar-divider" />
-
         {/* User Profile Pill */}
-        <div className="topbar-profile-pill">
-          <div className="topbar-profile-avatar">
+        <div
+          className="topbar-profile-pill"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px',
+            padding: '5px 14px 5px 6px',
+            borderRadius: '24px',
+            border: '1px solid #e2e8f0',
+            background: '#ffffff',
+            boxShadow: '0 1px 3px rgba(0, 0, 0, 0.03)',
+            cursor: 'pointer'
+          }}
+        >
+          <div
+            style={{
+              width: '36px',
+              height: '36px',
+              borderRadius: '50%',
+              background: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)',
+              color: '#ffffff',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontWeight: '800',
+              fontSize: '15px',
+              boxShadow: '0 2px 6px rgba(249, 115, 22, 0.3)',
+              flexShrink: 0
+            }}
+          >
             {avatarLetter}
           </div>
-          <span className="topbar-profile-name">
-            {displayName}
-          </span>
+          <div style={{ display: 'flex', flexDirection: 'column', textAlign: 'left', lineHeight: 1.2 }}>
+            <span style={{ fontSize: '13px', fontWeight: '800', color: '#0f172a' }}>
+              {displayName}
+            </span>
+            <span style={{ fontSize: '10.5px', color: '#64748b', fontWeight: '500' }}>
+              {roleSubtitle}
+            </span>
+          </div>
+          <ChevronDown size={14} color="#64748b" style={{ marginLeft: '4px' }} />
         </div>
       </div>
     </header>
